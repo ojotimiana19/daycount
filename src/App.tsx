@@ -19,6 +19,8 @@ import { ChallengeFormSheet } from './components/modals/ChallengeFormSheet';
 import { DataBackupSheet } from './components/modals/DataBackupSheet';
 import { HabitFormSheet } from './components/modals/HabitFormSheet';
 import { PillarFormSheet } from './components/modals/PillarFormSheet';
+import { OfflineIndicator } from './components/pwa/OfflineIndicator';
+import { PWAInstallButton } from './components/pwa/PWAInstallButton';
 import { AdaptiveSheet } from './components/ui/AdaptiveSheet';
 import { BadgesView } from './components/views/BadgesView';
 import { ChallengesView } from './components/views/ChallengesView';
@@ -177,6 +179,8 @@ export default function App() {
         </nav>
 
         <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <PWAInstallButton variant="sidebar" />
+
           <button
             type="button"
             onClick={handleOpenNewChallenge}
@@ -228,7 +232,8 @@ export default function App() {
           DayCount
         </button>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <PWAInstallButton variant="compact" />
           <button
             type="button"
             onClick={toggleQuickTheme}
@@ -270,6 +275,12 @@ export default function App() {
               onCreateHabit={handleOpenNewHabit}
               onNavigate={setActiveTab}
             />
+          )}
+
+          {activeTab === 'today' && (
+            <div className="mt-6">
+              <PWAInstallButton variant="banner" />
+            </div>
           )}
 
           {activeTab === 'challenges' && (
@@ -432,6 +443,11 @@ export default function App() {
             </button>
           ))}
 
+          <PWAInstallButton
+            variant="menu"
+            onAction={() => setMobileMoreOpen(false)}
+          />
+
           <button
             type="button"
             onClick={() => {
@@ -534,6 +550,8 @@ export default function App() {
           </button>
         </div>
       )}
+
+      <OfflineIndicator />
     </div>
   );
 }
