@@ -1,0 +1,6 @@
+{
+  "name": "DayCount",
+  "description": "Responsive web app for 30/60/90-day challenges, daily habits, Life Pillars, progress charts, milestone badges, and Guided Weekly Review.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
