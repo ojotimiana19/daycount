@@ -4,6 +4,7 @@ import { Habit, LifePillar } from '../../types/daycount';
 import {
   computeStreaks,
   formatDayNumber,
+  formatTime12h,
   formatWeekdayShort,
   getRecentDateKeys,
   getTodayKey,
@@ -155,6 +156,14 @@ export function HabitsView({
                       <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                       {streaks.current}d streak (best {streaks.best}d)
                     </span>
+                    {habit.reminderTime && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums text-blue-700 dark:text-blue-400">
+                          {formatTime12h(habit.reminderTime)}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     {habit.title}

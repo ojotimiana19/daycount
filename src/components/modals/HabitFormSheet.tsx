@@ -12,6 +12,7 @@ interface HabitFormSheetProps {
     title: string;
     pillarId: string;
     targetPerWeek: number;
+    reminderTime?: string;
   }) => void;
 }
 
@@ -25,6 +26,7 @@ export function HabitFormSheet({
   const [title, setTitle] = useState('');
   const [pillarId, setPillarId] = useState('');
   const [targetPerWeek, setTargetPerWeek] = useState(7);
+  const [reminderTime, setReminderTime] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -33,10 +35,12 @@ export function HabitFormSheet({
       setTitle(initialHabit.title);
       setPillarId(initialHabit.pillarId);
       setTargetPerWeek(initialHabit.targetPerWeek);
+      setReminderTime(initialHabit.reminderTime ?? '');
     } else {
       setTitle('');
       setPillarId(pillars[0]?.id ?? '');
       setTargetPerWeek(7);
+      setReminderTime('');
     }
     setError('');
   }, [open, initialHabit, pillars]);
@@ -52,6 +56,7 @@ export function HabitFormSheet({
       title: title.trim(),
       pillarId: pillarId || pillars[0]?.id || '',
       targetPerWeek,
+      reminderTime: reminderTime.trim() || undefined,
     });
     onClose();
   };
@@ -127,6 +132,33 @@ export function HabitFormSheet({
               </button>
             ))}
           </div>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label
+              htmlFor="habit-reminder-time"
+              className="text-sm font-medium text-slate-700 dark:text-slate-300"
+            >
+              Daily Reminder Time (Optional)
+            </label>
+            {reminderTime && (
+              <button
+                type="button"
+                onClick={() => setReminderTime('')}
+                className="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <input
+            id="habit-reminder-time"
+            type="time"
+            value={reminderTime}
+            onChange={(e) => setReminderTime(e.target.value)}
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 dark:focus:border-blue-400"
+          />
         </div>
 
         {error && (

@@ -233,6 +233,7 @@ export function useDayCountStore() {
                     title: input.title,
                     pillarId: input.pillarId,
                     targetPerWeek: input.targetPerWeek,
+                    reminderTime: input.reminderTime || undefined,
                   }
                 : h
             ),
@@ -243,6 +244,7 @@ export function useDayCountStore() {
           title: input.title,
           pillarId: input.pillarId,
           targetPerWeek: input.targetPerWeek,
+          reminderTime: input.reminderTime || undefined,
           completedDates: [],
           archived: false,
           createdAt: getTodayKey(),
@@ -255,6 +257,17 @@ export function useDayCountStore() {
     },
     []
   );
+
+  const setHabitReminder = useCallback((habitId: string, reminderTime?: string) => {
+    setStore((prev) => ({
+      ...prev,
+      habits: prev.habits.map((h) =>
+        h.id === habitId
+          ? { ...h, reminderTime: reminderTime ? reminderTime : undefined }
+          : h
+      ),
+    }));
+  }, []);
 
   const deleteHabit = useCallback((habitId: string) => {
     setStore((prev) => ({
@@ -401,6 +414,7 @@ export function useDayCountStore() {
     deleteChallenge,
     toggleHabitDate,
     upsertHabit,
+    setHabitReminder,
     deleteHabit,
     upsertPillar,
     deletePillar,

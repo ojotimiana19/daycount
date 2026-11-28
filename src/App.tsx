@@ -28,6 +28,7 @@ import { ProgressView } from './components/views/ProgressView';
 import { TodayView } from './components/views/TodayView';
 import { WeeklyReviewView } from './components/views/WeeklyReviewView';
 import { useDayCountStore } from './hooks/useDayCountStore';
+import { useHabitReminders } from './hooks/useHabitReminders';
 import { Challenge, Habit, LifePillar, NavTab } from './types/daycount';
 
 export default function App() {
@@ -44,6 +45,7 @@ export default function App() {
     deleteChallenge,
     toggleHabitDate,
     upsertHabit,
+    setHabitReminder,
     deleteHabit,
     upsertPillar,
     deletePillar,
@@ -52,6 +54,14 @@ export default function App() {
     resetToEmpty,
     restoreDemoData,
   } = useDayCountStore();
+
+  const {
+    permission: notificationPermission,
+    dueReminders,
+    requestPermission: requestNotificationPermission,
+    dismissReminderForToday,
+    sendTestNotification,
+  } = useHabitReminders(store.habits);
 
   const [activeTab, setActiveTab] = useState<NavTab>('today');
   const [detailChallengeId, setDetailChallengeId] = useState<string | null>(null);
@@ -247,6 +257,12 @@ export default function App() {
               challenges={store.challenges}
               habits={store.habits}
               weeklyReviews={store.weeklyReviews}
+              dueReminders={dueReminders}
+              notificationPermission={notificationPermission}
+              onRequestNotificationPermission={requestNotificationPermission}
+              onDismissReminder={dismissReminderForToday}
+              onSendTestNotification={sendTestNotification}
+              onSetHabitReminder={setHabitReminder}
               onToggleChallengeDate={toggleChallengeDate}
               onToggleHabitDate={toggleHabitDate}
               onOpenChallengeDetail={(c) => setDetailChallengeId(c.id)}

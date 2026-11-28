@@ -53,6 +53,7 @@ export interface Habit {
   title: string;
   pillarId: string;
   targetPerWeek: number; // 1..7
+  reminderTime?: string; // HH:MM (24-hour local time)
   completedDates: string[]; // YYYY-MM-DD[]
   archived: boolean;
   createdAt: string;

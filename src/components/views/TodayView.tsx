@@ -1,5 +1,6 @@
-import { ArrowRight, Check, Flame, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, Bell, BellOff, Check, Clock, Flame, Plus, Sparkles, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { BrowserNotificationPermission } from '../../hooks/useHabitReminders';
 import {
   Challenge,
   Habit,
@@ -11,6 +12,7 @@ import {
   computeStreaks,
   formatDayNumber,
   formatFullDate,
+  formatTime12h,
   formatWeekdayShort,
   getChallengeProgress,
   getRecentDateKeys,
@@ -26,6 +28,12 @@ interface TodayViewProps {
   challenges: Challenge[];
   habits: Habit[];
   weeklyReviews: WeeklyReview[];
+  dueReminders: Habit[];
+  notificationPermission: BrowserNotificationPermission;
+  onRequestNotificationPermission: () => Promise<BrowserNotificationPermission>;
+  onDismissReminder: (habitId: string, reminderTime?: string) => void;
+  onSendTestNotification: () => boolean;
+  onSetHabitReminder: (habitId: string, reminderTime?: string) => void;
   onToggleChallengeDate: (challengeId: string, dateKey: string) => void;
   onToggleHabitDate: (habitId: string, dateKey: string) => void;
   onOpenChallengeDetail: (challenge: Challenge) => void;
@@ -39,6 +47,12 @@ export function TodayView({
   challenges,
   habits,
   weeklyReviews,
+  dueReminders,
+  notificationPermission,
+  onRequestNotificationPermission,
+  onDismissReminder,
+  onSendTestNotification,
+  onSetHabitReminder,
   onToggleChallengeDate,
   onToggleHabitDate,
   onOpenChallengeDetail,
@@ -48,6 +62,9 @@ export function TodayView({
 }: TodayViewProps) {
   const todayKey = getTodayKey();
   const [selectedDate, setSelectedDate] = useState(todayKey);
+  const [editingReminderHabitId, setEditingReminderHabitId] = useState<string | null>(null);
+  const [reminderTimeDraft, setReminderTimeDraft] = useState<string>('08:30');
+  const [testAlertNotice, setTestAlertNotice] = useState<string | null>(null);
   const recentDates = useMemo(() => getRecentDateKeys(7, todayKey), [todayKey]);
 
   const pillarMap = useMemo(() => {
@@ -152,6 +169,63 @@ export function TodayView({
           })}
         </div>
       </div>
+
+      {/* Visual Habit Reminder Alerts */}
+      {dueReminders.length > 0 && (
+        <section
+          aria-label="Due habit reminders"
+          className="bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/70 rounded-2xl p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+              <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <h2 className="text-sm font-semibold">
+                Habit Reminder{dueReminders.length === 1 ? '' : 's'} Due Today
+              </h2>
+            </div>
+            <span className="font-mono text-xs tabular-nums text-amber-800 dark:text-amber-300">
+              {dueReminders.length} pending
+            </span>
+          </div>
+
+          <div className="divide-y divide-amber-200/70 dark:divide-amber-900/50">
+            {dueReminders.map((habit) => (
+              <div
+                key={habit.id}
+                className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    {habit.title}
+                  </div>
+                  <div className="text-xs text-amber-800 dark:text-amber-300 font-mono tabular-nums">
+                    Scheduled for {habit.reminderTime ? formatTime12h(habit.reminderTime) : 'today'}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onToggleHabitDate(habit.id, todayKey)}
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-slate-950 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    Check In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDismissReminder(habit.id, habit.reminderTime)}
+                    aria-label={`Dismiss reminder for ${habit.title}`}
+                    className="min-h-[40px] min-w-[40px] px-2.5 rounded-xl border border-amber-300 dark:border-amber-800 text-xs font-medium text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 inline-flex items-center justify-center whitespace-nowrap"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Compact KPI Row */}
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
@@ -293,19 +367,69 @@ export function TodayView({
         {/* Daily Habits + Weekly Review Prompt Column */}
         <section className="lg:col-span-5 space-y-5">
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                 Daily Habits
               </h2>
-              <button
-                type="button"
-                onClick={onCreateHabit}
-                className="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 inline-flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add Habit
-              </button>
+              <div className="flex items-center gap-1.5">
+                {notificationPermission === 'default' && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await onRequestNotificationPermission();
+                      if (res === 'granted') {
+                        setTestAlertNotice('Browser alerts enabled.');
+                        window.setTimeout(() => setTestAlertNotice(null), 3000);
+                      }
+                    }}
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                    Enable Alerts
+                  </button>
+                )}
+
+                {notificationPermission === 'granted' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const sent = onSendTestNotification();
+                      setTestAlertNotice(
+                        sent ? 'Test browser alert sent.' : 'Visual alerts active in TodayView.'
+                      );
+                      window.setTimeout(() => setTestAlertNotice(null), 3000);
+                    }}
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                    Alerts On
+                  </button>
+                )}
+
+                {(notificationPermission === 'denied' ||
+                  notificationPermission === 'unsupported') && (
+                  <span className="text-xs text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 px-2">
+                    <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    In-app alerts
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onCreateHabit}
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 inline-flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Habit
+                </button>
+              </div>
             </div>
+
+            {testAlertNotice && (
+              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400" role="status">
+                {testAlertNotice}
+              </p>
+            )}
 
             {activeHabits.length === 0 ? (
               <div className="bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center space-y-3">
@@ -333,52 +457,139 @@ export function TodayView({
                     : PILLAR_COLORS.cobalt;
                   const isDone = habit.completedDates.includes(selectedDate);
                   const streak = computeStreaks(habit.completedDates, todayKey);
+                  const isEditingReminder = editingReminderHabitId === habit.id;
 
                   return (
-                    <button
-                      key={habit.id}
-                      type="button"
-                      onClick={() => onToggleHabitDate(habit.id, selectedDate)}
-                      className="w-full min-h-[60px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
-                            isDone
-                              ? 'bg-emerald-600 dark:bg-emerald-500 border-emerald-600 dark:border-emerald-500 text-white'
-                              : 'border-slate-300 dark:border-slate-600 bg-transparent'
-                          }`}
+                    <div key={habit.id} className="transition-colors">
+                      <div className="px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <button
+                          type="button"
+                          onClick={() => onToggleHabitDate(habit.id, selectedDate)}
+                          className="flex-1 min-h-[44px] flex items-center gap-3 min-w-0 text-left"
                         >
-                          {isDone && <Check className="w-3.5 h-3.5" />}
-                        </span>
-                        <div className="min-w-0">
-                          <div
-                            className={`text-sm font-medium truncate ${
+                          <span
+                            className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                               isDone
-                                ? 'text-slate-500 dark:text-slate-400 line-through'
-                                : 'text-slate-900 dark:text-slate-100'
+                                ? 'bg-emerald-600 dark:bg-emerald-500 border-emerald-600 dark:border-emerald-500 text-white'
+                                : 'border-slate-300 dark:border-slate-600 bg-transparent'
                             }`}
                           >
-                            {habit.title}
-                          </div>
-                          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                            <span className={`inline-flex items-center gap-1 ${palette.text}`}>
-                              {pillar && (
-                                <PillarIcon
-                                  iconKey={pillar.iconKey}
-                                  className="w-3 h-3"
-                                />
+                            {isDone && <Check className="w-3.5 h-3.5" />}
+                          </span>
+                          <div className="min-w-0">
+                            <div
+                              className={`text-sm font-medium truncate ${
+                                isDone
+                                  ? 'text-slate-500 dark:text-slate-400 line-through'
+                                  : 'text-slate-900 dark:text-slate-100'
+                              }`}
+                            >
+                              {habit.title}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                              <span className={`inline-flex items-center gap-1 ${palette.text}`}>
+                                {pillar && (
+                                  <PillarIcon
+                                    iconKey={pillar.iconKey}
+                                    className="w-3 h-3"
+                                  />
+                                )}
+                                {pillar?.name ?? 'General'}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums">
+                                {streak.current}d streak
+                              </span>
+                              {habit.reminderTime && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="font-mono tabular-nums text-blue-700 dark:text-blue-400">
+                                    {formatTime12h(habit.reminderTime)}
+                                  </span>
+                                </>
                               )}
-                              {pillar?.name ?? 'General'}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono tabular-nums">
-                              {streak.current}d streak
-                            </span>
+                            </div>
                           </div>
-                        </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditingReminder) {
+                              setEditingReminderHabitId(null);
+                            } else {
+                              setEditingReminderHabitId(habit.id);
+                              setReminderTimeDraft(habit.reminderTime ?? '08:30');
+                            }
+                          }}
+                          aria-label={
+                            habit.reminderTime
+                              ? `Edit reminder time for ${habit.title}`
+                              : `Set reminder time for ${habit.title}`
+                          }
+                          title={
+                            habit.reminderTime
+                              ? `Reminder set for ${formatTime12h(habit.reminderTime)}`
+                              : 'Set daily reminder time'
+                          }
+                          className={`min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                            habit.reminderTime || isEditingReminder
+                              ? 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40'
+                              : 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          <Clock className="w-4 h-4" />
+                        </button>
                       </div>
-                    </button>
+
+                      {isEditingReminder && (
+                        <div className="px-4 pb-3.5 pt-1 flex flex-wrap items-center gap-2 bg-slate-50/70 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800">
+                          <label
+                            htmlFor={`inline-reminder-${habit.id}`}
+                            className="text-xs font-medium text-slate-600 dark:text-slate-400"
+                          >
+                            Remind at
+                          </label>
+                          <input
+                            id={`inline-reminder-${habit.id}`}
+                            type="time"
+                            value={reminderTimeDraft}
+                            onChange={(e) => setReminderTimeDraft(e.target.value)}
+                            className="min-h-[40px] px-2.5 py-1 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSetHabitReminder(habit.id, reminderTimeDraft);
+                              setEditingReminderHabitId(null);
+                            }}
+                            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 text-white text-xs font-medium whitespace-nowrap"
+                          >
+                            Save
+                          </button>
+                          {habit.reminderTime && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSetHabitReminder(habit.id, undefined);
+                                setEditingReminderHabitId(null);
+                              }}
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 whitespace-nowrap"
+                            >
+                              Clear
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setEditingReminderHabitId(null)}
+                            aria-label="Cancel reminder edit"
+                            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 ml-auto"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
